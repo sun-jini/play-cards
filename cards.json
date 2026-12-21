@@ -1,0 +1,15 @@
+[
+  {
+    "id": "gangaji",
+    "word": "강아지",
+    "also": "멍멍",
+    "scene": "dog",
+    "ask": "강아지 어디 있지?",
+    "moves": [
+      { "name": "come", "say": "맞아, 강아지! 강아지 와." },
+      { "name": "wag", "say": "강아지 꼬리, 흔들흔들." }
+    ],
+    "play": "강아지 인형을 이불 속에 숨겼다가 “강아지!” 하고 꺼내 주세요.",
+    "video": { "id": "wyC4jQlbvf0", "start": 8.3, "end": 9.55, "from": "Globalingo : Learn with Ms. Joy" }
+  }
+]
