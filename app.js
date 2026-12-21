@@ -187,6 +187,6 @@ addEventListener('keydown', e => {
 });
 
 $('go').disabled = true;
-fetch('cards.json').then(r => { if (!r.ok) throw 0; return r.json(); })
+fetch('cards.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); })
   .then(c => { cards = c; $('go').disabled = false; loadPlayer(); })
   .catch(() => { $('loadmsg').textContent = '카드를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'; });
