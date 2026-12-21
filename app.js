@@ -24,10 +24,13 @@ function show(id) {
 }
 
 let quietTimer;
-function wake() { // 버튼을 보여주고 3초 뒤 숨긴다
+function menu(open) {
+  $('menu').hidden = !open; $('more').setAttribute('aria-expanded', open);
+}
+function wake() { // 버튼을 보여주고 3초 뒤 숨긴다. 메뉴가 열려 있으면 8초
   $('card').classList.remove('quiet');
   clearTimeout(quietTimer);
-  quietTimer = setTimeout(() => $('card').classList.add('quiet'), 3000);
+  quietTimer = setTimeout(() => { $('card').classList.add('quiet'); menu(false); }, $('menu').hidden ? 3000 : 8000);
 }
 
 function openCard(i) {
@@ -43,7 +46,7 @@ function openCard(i) {
   $('undo').hidden = true;
   $('note').hidden = true;
   $('see').hidden = $('slow').hidden = !c.video;
-  show('card'); wake();
+  menu(false); show('card'); wake();
 }
 
 /* ---------- 그림 움직이기 ---------- */
@@ -116,7 +119,7 @@ function see() {
     const t = player.getCurrentTime();
     if (player.getPlayerState() === YT.PlayerState.PLAYING && t >= from - 1 && t < v.end) seen = true;
     if (seen && t >= v.end && --left > 0) { seen = false; player.seekTo(v.start, true); }
-    else if (seen && t >= v.end) { stopVideo(); $('see').textContent = '입모양 다시 보기'; $('stage').focus({ preventScroll: true }); wake(); }
+    else if (seen && t >= v.end) { stopVideo(); $('stage').focus({ preventScroll: true }); wake(); }
   }, 40);
 }
 
@@ -144,10 +147,12 @@ $('stage').onclick = e => {
   // 버튼이 숨어 있을 때 위아래 가장자리를 누르면 버튼만 다시 보여준다
   const edge = e.detail > 0 && (e.clientY < innerHeight * .2 || e.clientY > innerHeight * .8);
   const hidden = wasQuiet;
+  if (!$('menu').hidden) { menu(false); return wake(); }   // 메뉴 밖을 누르면 메뉴만 닫는다
   wake();
   if (!(edge && hidden)) move();
 };
-$('see').onclick = () => { wake(); see(); };
+$('more').onclick = () => { menu($('menu').hidden); wake(); };
+$('see').onclick = () => { menu(false); wake(); see(); };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); wake(); };
 $('next').onclick = next;
 $('prev').onclick = () => at > 0 && openCard(at - 1);
