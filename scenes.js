@@ -18,6 +18,7 @@ const SCENES = {
   <path d="M0 740 Q500 690 980 745 T1600 730 V900 H0Z" fill="#2f7f40"/>
   <g fill="#fff"><circle cx="1290" cy="650" r="13"/><circle cx="1330" cy="672" r="13"/><circle cx="1420" cy="642" r="13"/></g>
 
+  <g class="who">
   <g id="dog" style="transform-box:fill-box;transform-origin:50% 100%">
     <ellipse cx="800" cy="706" rx="185" ry="20" fill="#225f2f"/>
     <g id="dogBody" style="transform-origin:800px 700px">
@@ -49,6 +50,7 @@ const SCENES = {
         </g>
       </g>
     </g>
+  </g>
   </g>
 </svg>`,
     moves: {

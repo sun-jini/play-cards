@@ -77,7 +77,7 @@ window.onYouTubeIframeAPIReady = () => {
   if (!v) return;
   player = new YT.Player('player', {
     videoId: v.id, width: '100%', height: '100%',
-    playerVars: { controls: 0, playsinline: 1, rel: 0, fs: 0, disablekb: 1, start: Math.floor(v.start) },
+    playerVars: { controls: 0, playsinline: 1, rel: 0, fs: 0, disablekb: 1, start: Math.floor(v.lead ?? v.start) },
     events: { onReady: () => { ready = true; }, onError: () => fail() }
   });
 };
@@ -101,19 +101,22 @@ function see() {
   $('note').hidden = true;
   $('card').classList.add('look');
   const began = Date.now();
-  let asked = false, seen = false;
+  // 재생 직후 몇 초는 유튜브 버튼이 입을 가린다. 앞부분(lead)부터 틀고, 낱말은 두 번 보여준다.
+  const from = v.lead ?? v.start;
+  let asked = false, seen = false, left = 2;
   watcher = setInterval(() => {
     if (!ready) { if (Date.now() - began > 12000) fail(); return; }
     if (!asked) {
       asked = true;
-      if (player.getVideoData().video_id !== v.id) player.loadVideoById({ videoId: v.id, startSeconds: v.start });
-      else { player.seekTo(v.start, true); player.playVideo(); }
+      if (player.getVideoData().video_id !== v.id) player.loadVideoById({ videoId: v.id, startSeconds: from });
+      else { player.seekTo(from, true); player.playVideo(); }
       player.setPlaybackRate(slow ? 0.75 : 1);
       giveUp = setTimeout(() => { if (!seen) fail(); }, 45000);   // 광고가 끝날 시간을 준다
     }
     const t = player.getCurrentTime();
-    if (player.getPlayerState() === YT.PlayerState.PLAYING && t >= v.start - 1 && t < v.end) seen = true;
-    if (seen && t >= v.end) { stopVideo(); $('see').textContent = '입모양 다시 보기'; $('stage').focus({ preventScroll: true }); wake(); }
+    if (player.getPlayerState() === YT.PlayerState.PLAYING && t >= from - 1 && t < v.end) seen = true;
+    if (seen && t >= v.end && --left > 0) { seen = false; player.seekTo(v.start, true); }
+    else if (seen && t >= v.end) { stopVideo(); $('see').textContent = '입모양 다시 보기'; $('stage').focus({ preventScroll: true }); wake(); }
   }, 40);
 }
 
@@ -137,7 +140,13 @@ function next() {
 }
 
 $('go').onclick = start;
-$('stage').onclick = () => { wake(); move(); };
+$('stage').onclick = e => {
+  // 버튼이 숨어 있을 때 위아래 가장자리를 누르면 버튼만 다시 보여준다
+  const edge = e.detail > 0 && (e.clientY < innerHeight * .2 || e.clientY > innerHeight * .8);
+  const hidden = wasQuiet;
+  wake();
+  if (!(edge && hidden)) move();
+};
 $('see').onclick = () => { wake(); see(); };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); wake(); };
 $('next').onclick = next;
@@ -161,7 +170,9 @@ $('undo').onclick = () => {
   writeLog(readLog().filter(r => r.id !== lastRecord));
   lastRecord = null; $('undo').hidden = true; wake();
 };
-$('card').addEventListener('pointermove', wake);
+let wasQuiet = false;
+$('card').addEventListener('pointerdown', () => { wasQuiet = $('card').classList.contains('quiet'); }, true);
+$('card').addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) wake(); });
 addEventListener('keydown', e => {
   if ($('card').hidden) return;
   if (e.key === 'ArrowRight') next();
