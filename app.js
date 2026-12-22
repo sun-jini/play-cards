@@ -5,28 +5,25 @@ const KEY = 'cards.log.v1';
 let cards = [], at = 0, turn = 0, moving = [], runId = 0;
 let slow = false, lastRecord = null, mute = false;
 
-/* ---------- 낱말 읽어주기: 영상 선생님이 낱말만 말하는 구간을 소리로 튼다 ---------- */
-let voiceTimer = null;
-function speak(c) {
+/* ---------- 읽어주기: 아이 목소리(나라킷 Hye-kyo)로 만든 소리 파일 ----------
+   voice/<카드 id>-word.mp3, -ask.mp3, -<움직임 이름>.mp3 */
+const sound = new Audio();
+let queue = [];
+function speak(...names) {
   hush();
-  const v = c.video;
-  if (mute || !v?.word || !ready || $('card').classList.contains('look')) return;
-  const [a, b] = v.word;
-  if (player.getVideoData().video_id !== v.id) player.loadVideoById({ videoId: v.id, startSeconds: a });
-  else { player.seekTo(a, true); player.playVideo(); }
-  player.setPlaybackRate(1);
-  const began = Date.now();
-  voiceTimer = setInterval(() => {
-    const t = player.getCurrentTime();
-    // 낱말이 끝났거나, 3초 안에 시작하지 못하면(광고 등) 멈춘다
-    if (t >= b || (Date.now() - began > 3000 && t < a)) hush();
-  }, 30);
+  const c = cards[at];
+  if (mute || !c.voice) return;
+  queue = names.map(n => `voice/${c.id}-${n}.mp3`);
+  next1();
 }
-function hush() {
-  if (!voiceTimer) return;
-  clearInterval(voiceTimer); voiceTimer = null;
-  if (!$('card').classList.contains('look')) player.pauseVideo();
+function next1() {
+  const src = queue.shift();
+  if (!src) return;
+  sound.src = src;
+  sound.play().catch(() => { queue = []; });
 }
+sound.onended = () => setTimeout(next1, 350);
+function hush() { queue = []; sound.pause(); }
 
 /* ---------- 기록: 이 휴대폰에만 저장 ---------- */
 function readLog() {
@@ -70,7 +67,7 @@ function openCard(i) {
   $('note').hidden = true;
   $('see').hidden = $('slow').hidden = !c.video;
   menu(false); show('card'); wake();
-  speak(c);
+  speak('word', 'ask');
 }
 
 /* ---------- 그림 움직이기 ---------- */
@@ -81,7 +78,7 @@ function move() {
   stopVideo();
   const c = cards[at], m = c.moves[turn % c.moves.length];
   turn++;
-  speak(c);
+  speak(m.name);
   $('say').textContent = m.say;
   const find = id => $('stage').querySelector('#' + id);
   const anim = (el, frames, opt) => el.animate(frames, calm ? { ...opt, iterations: Math.min(opt.iterations || 1, 2) } : opt);
