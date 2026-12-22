@@ -10,8 +10,9 @@ function speak(text) {
   const tts = window.speechSynthesis;
   if (mute || !tts) return;
   tts.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ko-KR'; u.rate = 0.8;
+  // 발랄하게: 목소리를 높이고, 느낌표로 끝을 올린다
+  const u = new SpeechSynthesisUtterance(text + '!');
+  u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1.4;
   const ko = tts.getVoices().find(v => v.lang.replace('_', '-').startsWith('ko'));
   if (ko) u.voice = ko;
   tts.speak(u);
