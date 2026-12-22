@@ -9,7 +9,7 @@ let slow = false, lastRecord = null, mute = false;
    voice/<카드 id>-word.mp3, -ask.mp3, -<움직임 이름>.mp3
    카드에 sound가 있으면 voice/<카드 id>-<sound>.mp3 = 진짜 소리(예: 개 짖는 소리) */
 const sound = new Audio();
-const VOICE_V = 3;   // 소리 파일을 바꾸면 올린다(휴대폰에 남은 예전 파일을 쓰지 않게)
+const VOICE_V = 4;   // 소리 파일을 바꾸면 올린다(휴대폰에 남은 예전 파일을 쓰지 않게)
 let queue = [], pause = 0, current = null;
 function textOf(c, n) {
   if (n === 'word') return c.word;
