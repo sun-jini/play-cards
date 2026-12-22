@@ -28,6 +28,11 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #home h1{font:400 clamp(38px,11vmin,84px)/1.08 Jua,sans-serif;margin-bottom:12px}
 #home .go{font:400 clamp(24px,6vmin,38px)/1 Jua,sans-serif;background:var(--roof);color:#fff;min-height:64px;padding:0 34px;margin:14px 0}
 #home ul{padding-left:1.1em}
+#home .pick{margin:6px 0 8px;font-weight:700}
+.sets{display:flex;flex-wrap:wrap;gap:8px;max-width:30em}
+.sets button{min-height:44px;padding:0 16px;border-radius:22px;background:#fff;color:var(--ink);font:400 clamp(17px,3.6vmin,22px)/1 Jua,sans-serif;border:3px solid #fff}
+.sets button[aria-checked=true]{background:var(--roof);border-color:var(--roof);color:#fff}
+#play{white-space:pre-line}
 #home li+li{margin-top:4px}
 
 /* 카드 */
@@ -85,6 +90,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 <section id="home" class="screen">
   <div>
     <h1>움직이는<br>낱말카드</h1>
+    <p class="pick" id="pickLabel">오늘 볼 낱말</p>
+    <div class="sets" id="sets" role="radiogroup" aria-labelledby="pickLabel"></div>
     <button class="go" id="go">시작</button>
     <p id="loadmsg" role="status"></p>
   </div>
@@ -93,10 +100,11 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
     <li>알림창을 내려 Smart View를 누르고 TV를 고르세요.</li>
     <li>휴대폰을 가로로 눕히세요.</li>
     <li>입술 단추를 누르면 입모양이 나와요. 어른이 먼저 따라 해 주세요.</li>
+    <li>같은 낱말 묶음을 2주쯤 이어서 보세요. 몸풀기 한 장은 날마다 바뀌어요.</li>
     <li>카드를 열거나 그림을 누르면 아이 목소리가 읽어 줘요. TV 소리를 켜 주세요.</li>
     <li>아이가 소리나 손짓으로 표현하면 그림을 누르세요.</li>
     <li>기록은 오른쪽 위 점 세 개를 누르세요.</li>
-    <li>목소리: Narakeet(Hye-kyo). 입모양: 유튜브 Globalingo, Ms. Joy. 노래: 유튜브 별하나 동요. 개 짖는 소리: Amada44, 위키미디어 공용(CC BY-SA 3.0).</li>
+    <li>목소리: Narakeet(Hye-kyo). 입모양: 유튜브 Globalingo, Ms. Joy. 노래: 유튜브 별하나 동요. 실제 소리(위키미디어 공용): 개 Amada44(CC BY-SA 3.0), 벌 Luis Alvaz(CC BY-SA 4.0), 고양이와 자동차와 물은 저작권 없는 녹음.</li>
   </ul>
 </section>
 
@@ -133,7 +141,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   <p id="log"></p>
 </section>
 
-<script src="scenes.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="scenes.js?v=18"></script>
+<script src="scenes2.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

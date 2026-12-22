@@ -3,6 +3,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KEY = 'cards.log.v1';
 
 let cards = [], at = 0, turn = 0, moving = [], runId = 0;
+// 오늘 볼 묶음: 0은 몸풀기 다섯 장, 1~5는 몸풀기 한 장 + 새 낱말 세 장
+let deck = [], pos = 0, pick = +(localStorage.getItem('wordcards-set') ?? 1);
 let slow = false, lastRecord = null, mute = false;
 
 /* ---------- 읽어주기: 아이 목소리(나라킷 Hye-kyo)로 만든 소리 파일 ----------
@@ -124,8 +126,8 @@ function wake() { // 버튼을 보여주고 3초 뒤 숨긴다. 메뉴가 열려
   quietTimer = setTimeout(() => { $('card').classList.add('quiet'); menu(false); }, $('menu').hidden ? 3000 : 8000);
 }
 
-function openCard(i) {
-  at = i; turn = 0; lastRecord = null;
+function openCard(p) {
+  pos = p; at = deck[p]; turn = 0; lastRecord = null;
   stopVideo(); stopMoves(); stopSong();
   const c = cards[at];
   $('sing').hidden = !c.song;
@@ -135,7 +137,7 @@ function openCard(i) {
   $('also').textContent = c.also || '';
   $('also').classList.toggle('tap', !!c.sound);
   $('say').textContent = c.ask;
-  $('prev').disabled = at === 0;
+  $('prev').disabled = pos === 0;
   $('undo').hidden = true;
   $('note').hidden = true;
   $('see').hidden = $('slow').hidden = !c.video;
@@ -224,6 +226,7 @@ function see() {
 /* ---------- 버튼 ---------- */
 async function start() {
   loadPlayer();
+  deck = buildDeck();
   openCard(0);
   try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch {}
   keepAwake();
@@ -233,8 +236,8 @@ async function keepAwake() { try { lock = await navigator.wakeLock.request('scre
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('card').hidden) keepAwake(); });
 
 function next() {
-  if (at + 1 < cards.length) return openCard(at + 1);
-  $('play').textContent = cards[at].play;
+  if (pos + 1 < deck.length) return openCard(pos + 1);
+  $('play').textContent = deck.slice(pick ? 1 : 0).map(i => cards[i].play).join('\n');
   const rows = readLog().filter(r => r.day === today());
   $('log').textContent = rows.length ? '오늘 기록: ' + rows.map(r => `${r.word} ${r.what}`).join(', ') : '';
   show('end');
@@ -254,7 +257,7 @@ $('sing').onclick = () => { menu(false); wake(); sing(); };
 $('see').onclick = () => { menu(false); wake(); see(); };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); wake(); };
 $('next').onclick = next;
-$('prev').onclick = () => at > 0 && openCard(at - 1);
+$('prev').onclick = () => pos > 0 && openCard(pos - 1);
 $('again').onclick = () => openCard(0);
 $('home2').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); lock?.release?.(); show('home'); };
 $('mute').onclick = () => { mute = !mute; if (mute) hush(); $('mute').setAttribute('aria-pressed', mute); wake(); };
@@ -288,7 +291,7 @@ addEventListener('keydown', e => {
 
 $('go').disabled = true;
 fetch('cards.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); })
-  .then(c => { cards = c; $('go').disabled = false; loadPlayer(); })
+  .then(c => { cards = c; $('go').disabled = false; drawSets(); loadPlayer(); })
   .catch(() => { $('loadmsg').textContent = '카드를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'; });
 
 /* ---------- 흉내말(멍멍)을 누르면 진짜 소리 ---------- */
@@ -314,4 +317,24 @@ if (/debug/.test(location.search)) {
   next1 = () => { log('다음: ' + (typeof queue[0] === 'number' ? queue[0] + '초 쉼' : queue[0] ? queue[0].src.split('/').pop() : '끝')); _next(); };
   document.addEventListener('visibilitychange', () => log('화면 ' + (document.hidden ? '숨김' : '보임')));
   addEventListener('error', e => log('오류: ' + e.message));
+}
+/* ---------- 오늘 볼 묶음 고르기 (시작 화면) ---------- */
+function buildDeck() {
+  const idx = set => cards.map((c, i) => c.set === set ? i : -1).filter(i => i >= 0);
+  const warm = idx(0);
+  if (!pick) return warm;
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+  return [warm[day % warm.length], ...idx(pick)];   // 몸풀기는 날마다 돌아가며 한 장
+}
+function drawSets() {
+  const box = $('sets'); box.textContent = '';
+  const names = [0, 1, 2, 3, 4, 5].map(s => s ? cards.filter(c => c.set === s).map(c => c.word).join(', ') : '몸풀기 다섯 장');
+  names.forEach((name, s) => {
+    if (!name) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', s === pick);
+    b.textContent = name;
+    b.onclick = () => { pick = s; localStorage.setItem('wordcards-set', s); drawSets(); };
+    box.append(b);
+  });
 }
