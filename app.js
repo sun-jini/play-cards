@@ -3,7 +3,20 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KEY = 'cards.log.v1';
 
 let cards = [], at = 0, turn = 0, moving = [], runId = 0;
-let slow = false, lastRecord = null;
+let slow = false, lastRecord = null, mute = false;
+
+/* ---------- 낱말 읽어주기 (휴대폰 음성) ---------- */
+function speak(text) {
+  const tts = window.speechSynthesis;
+  if (mute || !tts) return;
+  tts.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR'; u.rate = 0.8;
+  const ko = tts.getVoices().find(v => v.lang.replace('_', '-').startsWith('ko'));
+  if (ko) u.voice = ko;
+  tts.speak(u);
+}
+function hush() { window.speechSynthesis?.cancel(); }
 
 /* ---------- 기록: 이 휴대폰에만 저장 ---------- */
 function readLog() {
@@ -20,7 +33,7 @@ function today() {
 /* ---------- 화면 전환 ---------- */
 function show(id) {
   for (const s of ['home', 'card', 'end']) $(s).hidden = s !== id;
-  if (id !== 'card') { stopVideo(); stopMoves(); }
+  if (id !== 'card') { stopVideo(); stopMoves(); hush(); }
 }
 
 let quietTimer;
@@ -47,6 +60,7 @@ function openCard(i) {
   $('note').hidden = true;
   $('see').hidden = $('slow').hidden = !c.video;
   menu(false); show('card'); wake();
+  speak(c.word);
 }
 
 /* ---------- 그림 움직이기 ---------- */
@@ -57,6 +71,7 @@ function move() {
   stopVideo();
   const c = cards[at], m = c.moves[turn % c.moves.length];
   turn++;
+  speak(c.word);
   $('say').textContent = m.say;
   const find = id => $('stage').querySelector('#' + id);
   const anim = (el, frames, opt) => el.animate(frames, calm ? { ...opt, iterations: Math.min(opt.iterations || 1, 2) } : opt);
@@ -100,13 +115,13 @@ function fail() {
 function see() {
   const v = cards[at].video;
   if (!v) return;
-  loadPlayer(); stopMoves(); stopVideo();
+  loadPlayer(); stopMoves(); stopVideo(); hush();
   $('note').hidden = true;
   $('card').classList.add('look');
   const began = Date.now();
   // 재생 직후 몇 초는 유튜브 버튼이 입을 가린다. 앞부분(lead)부터 틀고, 낱말은 두 번 보여준다.
   const from = v.lead ?? v.start;
-  let asked = false, seen = false, left = 2;
+  let asked = false, seen = false, left = v.times ?? 2;
   watcher = setInterval(() => {
     if (!ready) { if (Date.now() - began > 12000) fail(); return; }
     if (!asked) {
@@ -158,6 +173,7 @@ $('next').onclick = next;
 $('prev').onclick = () => at > 0 && openCard(at - 1);
 $('again').onclick = () => openCard(0);
 $('home2').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); lock?.release?.(); show('home'); };
+$('mute').onclick = () => { mute = !mute; if (mute) hush(); $('mute').setAttribute('aria-pressed', mute); wake(); };
 $('hint').onclick = () => {
   const off = !$('say').hidden;
   $('say').hidden = off; $('hint').setAttribute('aria-pressed', off); wake();

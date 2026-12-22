@@ -86,6 +86,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
     <li>알림창을 내려 Smart View를 누르고 TV를 고르세요.</li>
     <li>휴대폰을 가로로 눕히세요.</li>
     <li>입술 단추를 누르면 입모양이 나와요. 어른이 먼저 따라 해 주세요.</li>
+    <li>그림을 누르면 휴대폰이 낱말을 읽어 줘요. TV 소리를 켜 주세요.</li>
     <li>아이가 소리나 손짓으로 표현하면 그림을 누르세요.</li>
     <li>기록은 오른쪽 위 점 세 개를 누르세요.</li>
   </ul>
@@ -106,6 +107,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
       <button id="prev">이전</button>
       <button id="slow" aria-pressed="false">천천히</button>
       <button id="hint" aria-pressed="false">도움말 숨기기</button>
+      <button id="mute" aria-pressed="false">읽어주기 끄기</button>
     </div>
     <button class="dot" id="more" aria-label="기록과 설정" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
   </div>
@@ -122,7 +124,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   <p id="log"></p>
 </section>
 
-<script src="scenes.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="scenes.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
