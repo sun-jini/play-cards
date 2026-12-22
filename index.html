@@ -55,8 +55,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .look .mouth{visibility:visible}
 .who{transition:transform .35s ease-out;transform-box:fill-box;transform-origin:50% 100%}
 /* 노래: 그림이 박자에 맞춰 춤추고 가사가 크게 나온다 */
-.sing .say{font:400 clamp(26px,8vmin,64px)/1.15 Jua,sans-serif;max-width:58vw}
-.sing .top{visibility:hidden}
+.sing .mouth{visibility:visible;width:212px;height:212px;aspect-ratio:auto}
+.sing .top,.sing .say{visibility:hidden}
 #sing[aria-pressed=true] svg{background:#2f6fd0;fill:#fff}
 #sing[aria-pressed=true] path{fill:#fff}
 @media (orientation:landscape){.look .who{transform:translate(-340px,-50px)}}
@@ -94,7 +94,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
     <li>카드를 열거나 그림을 누르면 아이 목소리가 읽어 줘요. TV 소리를 켜 주세요.</li>
     <li>아이가 소리나 손짓으로 표현하면 그림을 누르세요.</li>
     <li>기록은 오른쪽 위 점 세 개를 누르세요.</li>
-    <li>목소리: Narakeet(Hye-kyo). 입모양: 유튜브 Globalingo, Ms. Joy.</li>
+    <li>목소리: Narakeet(Hye-kyo). 입모양: 유튜브 Globalingo, Ms. Joy. 노래: 유튜브 핑크퐁.</li>
   </ul>
 </section>
 
@@ -131,7 +131,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   <p id="log"></p>
 </section>
 
-<script src="scenes.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="scenes.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

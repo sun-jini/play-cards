@@ -25,25 +25,11 @@ function next1() {
 sound.onended = () => setTimeout(next1, 350);
 function hush() { queue = []; sound.pause(); }
 
-/* ---------- 노래: 소리 파일에 맞춰 그림이 춤추고 가사가 바뀐다 ---------- */
-const music = new Audio();
-let dance = null;
+/* ---------- 노래: 유튜브 공식 동요를 작은 창(200x200, 유튜브 최소 크기)으로 틀고 그림이 춤춘다 ---------- */
+let dance = null, songTimer = null;
 function singing() { return $('card').classList.contains('sing'); }
-function sing() {
-  const s = cards[at].song;
-  if (!s) return;
-  if (singing()) return stopSong();
-  hush(); stopVideo(); stopMoves();
-  $('card').classList.add('sing'); $('sing').setAttribute('aria-pressed', true);
-  $('say').hidden = false; $('say').textContent = '';
-  music.src = s.file; music.currentTime = s.from || 0;
-  music.play().catch(() => {
-    stopSong();
-    $('note').textContent = '노래를 틀지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; $('note').hidden = false;
-  });
-}
-music.onplaying = () => {
-  const s = cards[at].song, beat = 60000 / s.bpm, who = $('stage').querySelector('.who');
+function startDance(bpm) {
+  const who = $('stage').querySelector('.who');
   dance?.cancel();
   if (!who || calm) return;
   const up = 'translateY(-28px) rotate(0deg)';
@@ -51,24 +37,41 @@ music.onplaying = () => {
     { transform: 'translateY(0) rotate(-3deg)' }, { transform: up },
     { transform: 'translateY(0) rotate(3deg)' }, { transform: up },
     { transform: 'translateY(0) rotate(-3deg)' }
-  ], { duration: beat * 2, iterations: Infinity, easing: 'ease-in-out' });
-};
-music.ontimeupdate = () => {
+  ], { duration: 60000 / bpm * 2, iterations: Infinity, easing: 'ease-in-out' });
+}
+function sing() {
   const s = cards[at].song;
-  if (!singing() || !s) return;
-  const t = music.currentTime;
-  if (s.to && t >= s.to) return stopSong();
-  let line = '';
-  for (const [at2, text] of s.lines) if (t >= at2) line = text;
-  if ($('say').textContent !== line) $('say').textContent = line;
-};
-music.onended = () => stopSong();
+  if (!s) return;
+  if (singing()) return stopSong();
+  loadPlayer(); hush(); stopVideo(); stopMoves();
+  $('note').hidden = true;
+  $('card').classList.add('sing'); $('sing').setAttribute('aria-pressed', true);
+  const began = Date.now();
+  let asked = false, danced = false;
+  songTimer = setInterval(() => {
+    if (!ready) { if (Date.now() - began > 12000) songFail(); return; }
+    if (!asked) {
+      asked = true;
+      player.loadVideoById({ videoId: s.yt, startSeconds: s.start || 0 });
+      player.setPlaybackRate(1);
+      return;
+    }
+    const st = player.getPlayerState();
+    if (st === YT.PlayerState.PLAYING && !danced) { danced = true; startDance(s.bpm); }
+    if (st === YT.PlayerState.ENDED || (s.end && player.getCurrentTime() >= s.end)) stopSong();
+    else if (!danced && Date.now() - began > 45000) songFail();   // 광고가 끝날 시간을 준다
+  }, 100);
+}
+function songFail() {
+  stopSong();
+  $('note').textContent = '노래를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; $('note').hidden = false;
+}
 function stopSong() {
-  music.pause(); dance?.cancel(); dance = null;
+  clearInterval(songTimer); songTimer = null;
+  dance?.cancel(); dance = null;
   if (!singing()) return;
+  if (ready) player.pauseVideo();
   $('card').classList.remove('sing'); $('sing').setAttribute('aria-pressed', false);
-  $('say').textContent = cards[at].ask;
-  $('say').hidden = $('hint').getAttribute('aria-pressed') === 'true';
 }
 
 /* ---------- 기록: 이 휴대폰에만 저장 ---------- */
