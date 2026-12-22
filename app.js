@@ -9,23 +9,43 @@ let slow = false, lastRecord = null, mute = false;
    voice/<카드 id>-word.mp3, -ask.mp3, -<움직임 이름>.mp3
    카드에 sound가 있으면 voice/<카드 id>-<sound>.mp3 = 진짜 소리(예: 개 짖는 소리) */
 const sound = new Audio();
-let queue = [], pause = 0;
+const VOICE_V = 3;   // 소리 파일을 바꾸면 올린다(휴대폰에 남은 예전 파일을 쓰지 않게)
+let queue = [], pause = 0, current = null;
+function textOf(c, n) {
+  if (n === 'word') return c.word;
+  if (n === 'ask') return c.ask;
+  return c.moves.find(m => m.name === n)?.say || '';   // 진짜 소리(멍멍)는 글이 없다
+}
 function speak(...names) {
   hush();
   const c = cards[at];
   if (mute || !c.voice) return;
-  queue = names.map(n => typeof n === 'number' ? n : `voice/${c.id}-${n}.mp3`);   // 숫자는 쉬는 시간(초)
+  // 숫자는 쉬는 시간(초)
+  queue = names.map(n => typeof n === 'number' ? n : { src: `voice/${c.id}-${n}.mp3?v=${VOICE_V}`, text: textOf(c, n) });
   next1();
 }
 function next1() {
-  const src = queue.shift();
-  if (src === undefined) return;
-  if (typeof src === 'number') { pause = setTimeout(next1, src * 1000); return; }
-  sound.src = src;
-  sound.play().catch(() => { queue = []; });
+  const item = queue.shift();
+  if (item === undefined) { current = null; return; }
+  if (typeof item === 'number') { pause = setTimeout(next1, item * 1000); return; }
+  current = item;
+  sound.src = item.src;
+  sound.play().catch(fallback);
 }
-sound.onended = () => { pause = setTimeout(next1, typeof queue[0] === 'number' ? 0 : 350); };
-function hush() { queue = []; clearTimeout(pause); sound.pause(); }
+// 소리 파일이 안 나오면 휴대폰 목소리로 대신 읽고 다음으로 넘어간다
+function fallback() {
+  const item = current; current = null;
+  if (!item) return;
+  if (item.text && 'speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(item.text);
+    u.lang = 'ko-KR'; u.rate = 0.9;
+    u.onend = u.onerror = () => { pause = setTimeout(next1, 350); };
+    speechSynthesis.speak(u);
+  } else pause = setTimeout(next1, 350);
+}
+sound.onerror = fallback;
+sound.onended = () => { current = null; pause = setTimeout(next1, typeof queue[0] === 'number' ? 0 : 350); };
+function hush() { queue = []; current = null; clearTimeout(pause); sound.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
 
 /* ---------- 노래: 유튜브 공식 동요를 작은 창(200x200, 유튜브 최소 크기)으로 틀고 그림이 춤춘다 ---------- */
 let dance = null, songTimer = null;
