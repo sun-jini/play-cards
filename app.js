@@ -9,22 +9,23 @@ let slow = false, lastRecord = null, mute = false;
    voice/<카드 id>-word.mp3, -ask.mp3, -<움직임 이름>.mp3
    카드에 sound가 있으면 voice/<카드 id>-<sound>.mp3 = 진짜 소리(예: 개 짖는 소리) */
 const sound = new Audio();
-let queue = [];
+let queue = [], pause = 0;
 function speak(...names) {
   hush();
   const c = cards[at];
   if (mute || !c.voice) return;
-  queue = names.map(n => `voice/${c.id}-${n}.mp3`);
+  queue = names.map(n => typeof n === 'number' ? n : `voice/${c.id}-${n}.mp3`);   // 숫자는 쉬는 시간(초)
   next1();
 }
 function next1() {
   const src = queue.shift();
-  if (!src) return;
+  if (src === undefined) return;
+  if (typeof src === 'number') { pause = setTimeout(next1, src * 1000); return; }
   sound.src = src;
   sound.play().catch(() => { queue = []; });
 }
-sound.onended = () => setTimeout(next1, 350);
-function hush() { queue = []; sound.pause(); }
+sound.onended = () => { pause = setTimeout(next1, typeof queue[0] === 'number' ? 0 : 350); };
+function hush() { queue = []; clearTimeout(pause); sound.pause(); }
 
 /* ---------- 노래: 유튜브 공식 동요를 작은 창(200x200, 유튜브 최소 크기)으로 틀고 그림이 춤춘다 ---------- */
 let dance = null, songTimer = null;
@@ -120,7 +121,8 @@ function openCard(i) {
   $('see').hidden = $('slow').hidden = !c.video;
   menu(false); show('card'); wake();
   // 낱말을 세 번 들려주고, 진짜 소리(멍멍)를 들려준 뒤 묻는다
-  speak('word', 'word', 'word', ...(c.sound ? [c.sound] : []), 'ask');
+  // 낱말을 3.5초씩 쉬며 세 번, 진짜 소리(멍멍), 그리고 옆 문장을 읽는다
+  speak('word', 3.5, 'word', 3.5, 'word', 1, ...(c.sound ? [c.sound, 1] : []), 'ask');
 }
 
 /* ---------- 그림 움직이기 ---------- */
