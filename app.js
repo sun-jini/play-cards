@@ -121,8 +121,8 @@ function openCard(i) {
   $('see').hidden = $('slow').hidden = !c.video;
   menu(false); show('card'); wake();
   // 낱말을 세 번 들려주고, 진짜 소리(멍멍)를 들려준 뒤 묻는다
-  // 낱말을 3.5초씩 쉬며 세 번, 진짜 소리(멍멍), 그리고 옆 문장을 읽는다
-  speak('word', 3.5, 'word', 3.5, 'word', 1, ...(c.sound ? [c.sound, 1] : []), 'ask');
+  // 낱말 → 옆 문장 → 낱말 → 진짜 소리(멍멍) → 낱말. 사이마다 따라 말할 틈을 둔다
+  speak('word', 3.5, 'ask', 3.5, 'word', 1, ...(c.sound ? [c.sound] : []), 3.5, 'word');
 }
 
 /* ---------- 그림 움직이기 ---------- */
