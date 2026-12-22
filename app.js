@@ -296,3 +296,22 @@ $('also').addEventListener('click', e => { e.stopPropagation(); const c = cards[
 
 /* ---------- 옆 문장을 누르면 다시 읽어 준다 ---------- */
 $('say').addEventListener('click', e => { e.stopPropagation(); speak(turn ? cards[at].moves[(turn - 1) % cards[at].moves.length].name : 'ask'); wake(); });
+
+/* ---------- 확인용: 주소에 debug가 있으면 읽어주기 기록을 화면에 띄운다 ---------- */
+if (/debug/.test(location.search)) {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;margin:0;padding:6px;max-width:60vw;max-height:70vh;overflow:auto;font:12px/1.3 monospace;background:rgba(0,0,0,.75);color:#fff;pointer-events:none;white-space:pre-wrap';
+  document.body.append(box);
+  const t0 = performance.now();
+  const log = m => { box.textContent += ((performance.now() - t0) / 1000).toFixed(1) + ' ' + m + '\n'; box.scrollTop = 1e9; };
+  const name = () => (sound.src.split('/').pop() || '').replace(/\?.*/, '');
+  ['play', 'playing', 'ended', 'pause', 'error', 'stalled', 'waiting'].forEach(ev => sound.addEventListener(ev, () => log(ev + ' ' + name() + (ev === 'error' ? ' code' + sound.error?.code : ''))));
+  const _play = sound.play.bind(sound);
+  sound.play = () => _play().catch(e => { log('play 거절: ' + e.name); throw e; });
+  const _hush = hush;
+  hush = () => { log('멈춤 ← ' + ((new Error().stack || '').split('\n')[2] || '').trim().slice(0, 40)); _hush(); };
+  const _next = next1;
+  next1 = () => { log('다음: ' + (typeof queue[0] === 'number' ? queue[0] + '초 쉼' : queue[0] ? queue[0].src.split('/').pop() : '끝')); _next(); };
+  document.addEventListener('visibilitychange', () => log('화면 ' + (document.hidden ? '숨김' : '보임')));
+  addEventListener('error', e => log('오류: ' + e.message));
+}
