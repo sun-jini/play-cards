@@ -121,8 +121,9 @@ function openCard(i) {
   $('see').hidden = $('slow').hidden = !c.video;
   menu(false); show('card'); wake();
   // 낱말을 세 번 들려주고, 진짜 소리(멍멍)를 들려준 뒤 묻는다
-  // 낱말 → 옆 문장 → 낱말 → 진짜 소리(멍멍) → 낱말. 사이마다 따라 말할 틈을 둔다
-  speak('word', 3.5, 'ask', 3.5, 'word', 1, ...(c.sound ? [c.sound] : []), 3.5, 'word');
+  // (낱말 → 진짜 소리 멍멍)을 2.5초씩 쉬며 세 번, 그다음 옆 문장
+  const one = c.sound ? ['word', c.sound, 2.5] : ['word', 2.5];
+  speak(...one, ...one, ...one, 'ask');
 }
 
 /* ---------- 그림 움직이기 ---------- */
@@ -272,3 +273,6 @@ fetch('cards.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; retur
 
 /* ---------- 흉내말(멍멍)을 누르면 진짜 소리 ---------- */
 $('also').addEventListener('click', e => { e.stopPropagation(); const c = cards[at]; if (c.sound) speak(c.sound); wake(); });
+
+/* ---------- 옆 문장을 누르면 다시 읽어 준다 ---------- */
+$('say').addEventListener('click', e => { e.stopPropagation(); speak(turn ? cards[at].moves[(turn - 1) % cards[at].moves.length].name : 'ask'); wake(); });
