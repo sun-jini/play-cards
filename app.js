@@ -25,6 +25,52 @@ function next1() {
 sound.onended = () => setTimeout(next1, 350);
 function hush() { queue = []; sound.pause(); }
 
+/* ---------- 노래: 소리 파일에 맞춰 그림이 춤추고 가사가 바뀐다 ---------- */
+const music = new Audio();
+let dance = null;
+function singing() { return $('card').classList.contains('sing'); }
+function sing() {
+  const s = cards[at].song;
+  if (!s) return;
+  if (singing()) return stopSong();
+  hush(); stopVideo(); stopMoves();
+  $('card').classList.add('sing'); $('sing').setAttribute('aria-pressed', true);
+  $('say').hidden = false; $('say').textContent = '';
+  music.src = s.file; music.currentTime = s.from || 0;
+  music.play().catch(() => {
+    stopSong();
+    $('note').textContent = '노래를 틀지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; $('note').hidden = false;
+  });
+}
+music.onplaying = () => {
+  const s = cards[at].song, beat = 60000 / s.bpm, who = $('stage').querySelector('.who');
+  dance?.cancel();
+  if (!who || calm) return;
+  const up = 'translateY(-28px) rotate(0deg)';
+  dance = who.animate([
+    { transform: 'translateY(0) rotate(-3deg)' }, { transform: up },
+    { transform: 'translateY(0) rotate(3deg)' }, { transform: up },
+    { transform: 'translateY(0) rotate(-3deg)' }
+  ], { duration: beat * 2, iterations: Infinity, easing: 'ease-in-out' });
+};
+music.ontimeupdate = () => {
+  const s = cards[at].song;
+  if (!singing() || !s) return;
+  const t = music.currentTime;
+  if (s.to && t >= s.to) return stopSong();
+  let line = '';
+  for (const [at2, text] of s.lines) if (t >= at2) line = text;
+  if ($('say').textContent !== line) $('say').textContent = line;
+};
+music.onended = () => stopSong();
+function stopSong() {
+  music.pause(); dance?.cancel(); dance = null;
+  if (!singing()) return;
+  $('card').classList.remove('sing'); $('sing').setAttribute('aria-pressed', false);
+  $('say').textContent = cards[at].ask;
+  $('say').hidden = $('hint').getAttribute('aria-pressed') === 'true';
+}
+
 /* ---------- 기록: 이 휴대폰에만 저장 ---------- */
 function readLog() {
   try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
@@ -40,7 +86,7 @@ function today() {
 /* ---------- 화면 전환 ---------- */
 function show(id) {
   for (const s of ['home', 'card', 'end']) $(s).hidden = s !== id;
-  if (id !== 'card') { stopVideo(); stopMoves(); hush(); }
+  if (id !== 'card') { stopVideo(); stopMoves(); hush(); stopSong(); }
 }
 
 let quietTimer;
@@ -55,8 +101,9 @@ function wake() { // 버튼을 보여주고 3초 뒤 숨긴다. 메뉴가 열려
 
 function openCard(i) {
   at = i; turn = 0; lastRecord = null;
-  stopVideo(); stopMoves();
+  stopVideo(); stopMoves(); stopSong();
   const c = cards[at];
+  $('sing').hidden = !c.song;
   $('stage').innerHTML = SCENES[c.scene].svg;   // 우리가 만든 그림만 들어간다
   $('stage').setAttribute('aria-label', `${c.word} 그림 움직이기`);
   $('word').textContent = c.word;
@@ -74,7 +121,7 @@ function openCard(i) {
 function stopMoves() { runId++; moving.forEach(m => m.cancel()); moving = []; }
 
 function move() {
-  if (moving.length) return;                 // 움직이는 동안에는 다시 시작하지 않는다
+  if (moving.length || singing()) return;   // 노래하는 동안에는 춤만 춘다                 // 움직이는 동안에는 다시 시작하지 않는다
   stopVideo();
   const c = cards[at], m = c.moves[turn % c.moves.length];
   turn++;
@@ -122,7 +169,7 @@ function fail() {
 function see() {
   const v = cards[at].video;
   if (!v) return;
-  loadPlayer(); stopMoves(); stopVideo(); hush();
+  loadPlayer(); stopMoves(); stopVideo(); hush(); stopSong();
   $('note').hidden = true;
   $('card').classList.add('look');
   const began = Date.now();
@@ -174,6 +221,7 @@ $('stage').onclick = e => {
   if (!(edge && hidden)) move();
 };
 $('more').onclick = () => { menu($('menu').hidden); wake(); };
+$('sing').onclick = () => { menu(false); wake(); sing(); };
 $('see').onclick = () => { menu(false); wake(); see(); };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); wake(); };
 $('next').onclick = next;
