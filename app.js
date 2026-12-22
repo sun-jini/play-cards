@@ -5,19 +5,28 @@ const KEY = 'cards.log.v1';
 let cards = [], at = 0, turn = 0, moving = [], runId = 0;
 let slow = false, lastRecord = null, mute = false;
 
-/* ---------- 낱말 읽어주기 (휴대폰 음성) ---------- */
-function speak(text) {
-  const tts = window.speechSynthesis;
-  if (mute || !tts) return;
-  tts.cancel();
-  // 발랄하게: 목소리를 높이고, 느낌표로 끝을 올린다
-  const u = new SpeechSynthesisUtterance(text + '!');
-  u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1.4;
-  const ko = tts.getVoices().find(v => v.lang.replace('_', '-').startsWith('ko'));
-  if (ko) u.voice = ko;
-  tts.speak(u);
+/* ---------- 낱말 읽어주기: 영상 선생님이 낱말만 말하는 구간을 소리로 튼다 ---------- */
+let voiceTimer = null;
+function speak(c) {
+  hush();
+  const v = c.video;
+  if (mute || !v?.word || !ready || $('card').classList.contains('look')) return;
+  const [a, b] = v.word;
+  if (player.getVideoData().video_id !== v.id) player.loadVideoById({ videoId: v.id, startSeconds: a });
+  else { player.seekTo(a, true); player.playVideo(); }
+  player.setPlaybackRate(1);
+  const began = Date.now();
+  voiceTimer = setInterval(() => {
+    const t = player.getCurrentTime();
+    // 낱말이 끝났거나, 3초 안에 시작하지 못하면(광고 등) 멈춘다
+    if (t >= b || (Date.now() - began > 3000 && t < a)) hush();
+  }, 30);
 }
-function hush() { window.speechSynthesis?.cancel(); }
+function hush() {
+  if (!voiceTimer) return;
+  clearInterval(voiceTimer); voiceTimer = null;
+  if (!$('card').classList.contains('look')) player.pauseVideo();
+}
 
 /* ---------- 기록: 이 휴대폰에만 저장 ---------- */
 function readLog() {
@@ -61,7 +70,7 @@ function openCard(i) {
   $('note').hidden = true;
   $('see').hidden = $('slow').hidden = !c.video;
   menu(false); show('card'); wake();
-  speak(c.word);
+  speak(c);
 }
 
 /* ---------- 그림 움직이기 ---------- */
@@ -72,7 +81,7 @@ function move() {
   stopVideo();
   const c = cards[at], m = c.moves[turn % c.moves.length];
   turn++;
-  speak(c.word);
+  speak(c);
   $('say').textContent = m.say;
   const find = id => $('stage').querySelector('#' + id);
   const anim = (el, frames, opt) => el.animate(frames, calm ? { ...opt, iterations: Math.min(opt.iterations || 1, 2) } : opt);
