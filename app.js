@@ -6,7 +6,8 @@ let cards = [], at = 0, turn = 0, moving = [], runId = 0;
 let slow = false, lastRecord = null, mute = false;
 
 /* ---------- 읽어주기: 아이 목소리(나라킷 Hye-kyo)로 만든 소리 파일 ----------
-   voice/<카드 id>-word.mp3, -ask.mp3, -<움직임 이름>.mp3 */
+   voice/<카드 id>-word.mp3, -ask.mp3, -<움직임 이름>.mp3
+   카드에 sound가 있으면 voice/<카드 id>-<sound>.mp3 = 진짜 소리(예: 개 짖는 소리) */
 const sound = new Audio();
 let queue = [];
 function speak(...names) {
@@ -111,13 +112,15 @@ function openCard(i) {
   $('stage').setAttribute('aria-label', `${c.word} 그림 움직이기`);
   $('word').textContent = c.word;
   $('also').textContent = c.also || '';
+  $('also').classList.toggle('tap', !!c.sound);
   $('say').textContent = c.ask;
   $('prev').disabled = at === 0;
   $('undo').hidden = true;
   $('note').hidden = true;
   $('see').hidden = $('slow').hidden = !c.video;
   menu(false); show('card'); wake();
-  speak('word', 'ask');
+  // 낱말을 세 번 들려주고, 진짜 소리(멍멍)를 들려준 뒤 묻는다
+  speak('word', 'word', 'word', ...(c.sound ? [c.sound] : []), 'ask');
 }
 
 /* ---------- 그림 움직이기 ---------- */
@@ -264,3 +267,6 @@ $('go').disabled = true;
 fetch('cards.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); })
   .then(c => { cards = c; $('go').disabled = false; loadPlayer(); })
   .catch(() => { $('loadmsg').textContent = '카드를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'; });
+
+/* ---------- 흉내말(멍멍)을 누르면 진짜 소리 ---------- */
+$('also').addEventListener('click', e => { e.stopPropagation(); const c = cards[at]; if (c.sound) speak(c.sound); wake(); });
